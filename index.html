@@ -1,0 +1,1990 @@
+<!doctype html>
+<html lang="en" data-theme="pitch">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Apogee — Local GUI &amp; Continual Harness for ACP Coding Agents</title>
+  <meta name="description" content="Apogee is a zero-dependency local web UI for Google's Antigravity CLI (agy acp) and stdio ACP coding agents: live permission visibility, per-turn checkpoints, git worktrees, sandboxed previews, Tux/Clippy activity narration, and the Continual Harness.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' fill='%230B0C0D'/%3E%3Crect x='4' y='4' width='56' height='56' stroke='%23F2F1EC' stroke-width='2.5'/%3E%3Crect x='14' y='14' width='36' height='36' fill='%23EE3B30'/%3E%3Cpath d='M32 21V43M21 32H43' stroke='%23FFFFFF' stroke-width='4.5' stroke-linecap='square'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================================================
+       APOGEE — ZÜRICH UNIGRID 2.0
+       0px radii · 1px hairlines · Pitch (dark) & Paper (light)
+       ========================================================================= */
+    :root {
+      color-scheme: dark;
+      --paper: #0B0C0D;
+      --plate: #111214;
+      --stone: #181A1D;
+      --stone-deep: #22252A;
+      --ink: #F2F1EC;
+      --ink-2: #B8B5AC;
+      --ink-3: #85837B;
+      --rule: #23252A;
+      --rule-strong: #383B42;
+      --grid-line: rgba(242, 241, 236, 0.032);
+
+      --swiss-red: #EE3B30;
+      --swiss-red-wash: rgba(238, 59, 48, 0.12);
+      --swiss-red-line: rgba(238, 59, 48, 0.48);
+
+      --teal: #4CA884;
+      --teal-wash: rgba(76, 168, 132, 0.11);
+      --teal-line: rgba(76, 168, 132, 0.42);
+
+      --ochre: #D89C3C;
+      --ochre-wash: rgba(216, 156, 60, 0.11);
+      --ochre-line: rgba(216, 156, 60, 0.44);
+
+      --slate: #7B9AB8;
+      --slate-wash: rgba(123, 154, 184, 0.11);
+      --slate-line: rgba(123, 154, 184, 0.36);
+
+      --sans: 'Inter', 'Helvetica Neue', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      --mono: 'IBM Plex Mono', 'Cascadia Mono', ui-monospace, SFMono-Regular, monospace;
+      --posture-color: var(--teal);
+      --maxw: 1300px;
+    }
+
+    :root[data-theme="paper"] {
+      color-scheme: light;
+      --paper: #F7F6F2;
+      --plate: #FFFFFF;
+      --stone: #ECEAE3;
+      --stone-deep: #DFDDD4;
+      --ink: #0A0A09;
+      --ink-2: #464540;
+      --ink-3: #6E6C64;
+      --rule: #DDDAD1;
+      --rule-strong: #B5B1A6;
+      --grid-line: rgba(10, 10, 9, 0.038);
+
+      --swiss-red: #E1251B;
+      --swiss-red-wash: rgba(225, 37, 27, 0.08);
+      --swiss-red-line: rgba(225, 37, 27, 0.42);
+
+      --teal: #1E6E52;
+      --teal-wash: #E2EFEA;
+      --teal-line: rgba(30, 110, 82, 0.38);
+
+      --ochre: #9C6214;
+      --ochre-wash: #F5EAD6;
+      --ochre-line: rgba(156, 98, 20, 0.42);
+
+      --slate: #35526B;
+      --slate-wash: #E4EAEF;
+      --slate-line: rgba(53, 82, 107, 0.34);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--ink);
+      font: 15px/1.6 var(--sans);
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a {
+      color: var(--ink);
+      text-decoration: underline var(--swiss-red-line) 1px;
+      text-underline-offset: 3px;
+    }
+    a:hover {
+      background: var(--swiss-red-wash);
+      text-decoration-color: var(--swiss-red);
+    }
+    button { font: inherit; color: inherit; cursor: pointer; background: transparent; border: 0; padding: 0; }
+    code, kbd, pre, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :focus-visible { outline: 1.5px solid var(--swiss-red); outline-offset: 2px; border-radius: 0; }
+    ::selection { background: var(--swiss-red-wash); color: var(--ink); }
+
+    .posture-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--posture-color);
+      z-index: 100;
+      transition: background-color 140ms ease;
+    }
+
+    .micro {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      line-height: 1.2;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border: 1px solid var(--rule-strong);
+      background: var(--stone);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .badge--safe { color: var(--teal); background: var(--teal-wash); border-color: var(--teal-line); }
+    .badge--caution { color: var(--ochre); background: var(--ochre-wash); border-color: var(--ochre-line); }
+    .badge--danger { color: var(--swiss-red); background: var(--swiss-red-wash); border-color: var(--swiss-red-line); }
+    .badge--info { color: var(--slate); background: var(--slate-wash); border-color: var(--slate-line); }
+    .dot { width: 6px; height: 6px; display: inline-block; background: currentColor; }
+
+    /* Navigation */
+    .nav {
+      position: sticky;
+      top: 3px;
+      z-index: 90;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+    }
+    .nav-inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 15px;
+    }
+    .brand:hover { background: transparent; }
+    .brand-mark { width: 24px; height: 24px; flex: none; display: block; }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      padding-left: 10px;
+      border-left: 1px solid var(--rule-strong);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      padding: 6px 10px;
+      border: 1px solid transparent;
+    }
+    .nav-links a:hover {
+      color: var(--ink);
+      background: var(--stone);
+      border-color: var(--rule);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .btn:hover { background: var(--stone); border-color: var(--ink-2); }
+    .btn--primary {
+      background: var(--swiss-red);
+      border-color: var(--swiss-red);
+      color: #FFFFFF;
+    }
+    .btn--primary:hover { background: #C8251C; border-color: #C8251C; }
+
+    /* Layout & Sections */
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+    section { padding: 60px 0; border-bottom: 1px solid var(--rule); }
+    .sec-head {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--rule-strong);
+    }
+    .sec-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--swiss-red);
+      padding-top: 6px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: clamp(25px, 2.8vw, 36px);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+    .sec-lead {
+      margin: 10px 0 0;
+      color: var(--ink-2);
+      max-width: 74ch;
+      font-size: 15px;
+    }
+
+    /* Hero */
+    .hero { padding-top: 48px; padding-bottom: 56px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+      gap: 32px;
+      align-items: start;
+    }
+    .hero-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(32px, 4vw, 50px);
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+    .hero-copy {
+      color: var(--ink-2);
+      font-size: 15.5px;
+      line-height: 1.64;
+      margin: 0 0 14px;
+      max-width: 58ch;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 26px; }
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+    }
+    .spec-cell {
+      padding: 13px 14px;
+      border-right: 1px solid var(--rule);
+    }
+    .spec-cell:last-child { border-right: 0; }
+    .spec-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin-top: 5px;
+    }
+    .spec-note {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Interactive Workstation Mockup */
+    .workstation {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      overflow: hidden;
+    }
+    .ws-posture-bar { height: 3px; background: var(--posture-color); transition: background-color 140ms ease; }
+    .ws-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--stone);
+    }
+    .ws-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .seg-switch {
+      display: inline-flex;
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+    }
+    .seg-btn {
+      padding: 4px 9px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      border-right: 1px solid var(--rule);
+    }
+    .seg-btn:last-child { border-right: 0; }
+    .seg-btn[aria-pressed="true"] { background: var(--stone-deep); color: var(--ink); }
+    .seg-btn[aria-pressed="true"][data-mode="safe"] { background: var(--teal-wash); color: var(--teal); }
+    .seg-btn[aria-pressed="true"][data-mode="caution"] { background: var(--ochre-wash); color: var(--ochre); }
+    .seg-btn[aria-pressed="true"][data-mode="danger"] { background: var(--swiss-red-wash); color: var(--swiss-red); }
+
+    .ws-body {
+      display: grid;
+      grid-template-columns: 154px minmax(0, 1fr) 164px;
+      min-height: 410px;
+    }
+    .ws-side {
+      border-right: 1px solid var(--rule);
+      padding: 11px;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ws-sess {
+      padding: 7px 8px;
+      border: 1px solid var(--rule);
+      background: var(--plate);
+      font-size: 12px;
+    }
+    .ws-sess--active { border-color: var(--swiss-red-line); background: var(--stone); }
+    .ws-sess-title { font-weight: 600; color: var(--ink); font-size: 11.5px; }
+    .ws-sess-meta { font-family: var(--mono); font-size: 10px; color: var(--ink-3); margin-top: 2px; }
+
+    .ws-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+    .ws-ctx {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--plate);
+    }
+    .ws-feed {
+      padding: 11px 11px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.5px;
+      flex: 1;
+      position: relative;
+    }
+    .ws-card {
+      border: 1px solid var(--rule-strong);
+      background: var(--stone);
+      padding: 8px 10px;
+    }
+    .ws-card-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+    .ws-diff {
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.45;
+      border-top: 1px solid var(--rule);
+      padding-top: 6px;
+      margin-top: 5px;
+      overflow-x: auto;
+    }
+    .ws-diff-del { background: var(--swiss-red-wash); color: var(--swiss-red); display: block; padding: 1px 4px; }
+    .ws-diff-add { background: var(--teal-wash); color: var(--teal); display: block; padding: 1px 4px; }
+    .ws-perm {
+      border: 1px solid var(--posture-color);
+      background: var(--paper);
+      padding: 8px 10px;
+    }
+    .ws-perm-keys { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Bottom-right docked Tux / Clippy live widget inside Workstation Preview */
+    .ws-narrator-dock {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: calc(100% - 20px);
+      pointer-events: auto;
+    }
+    .ws-bubble {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      padding: 7px 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      max-width: 245px;
+      position: relative;
+    }
+    .ws-bubble::after {
+      content: '';
+      position: absolute;
+      right: -6px;
+      bottom: 12px;
+      width: 10px;
+      height: 10px;
+      background: var(--plate);
+      border-right: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      transform: rotate(-45deg);
+    }
+    .ws-bubble-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .ws-bubble-phase {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+    .ws-avatar-btn {
+      width: 78px;
+      height: 54px;
+      flex: none;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .ws-avatar-btn:hover { transform: translateY(-2px); }
+    .ws-avatar-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .ws-avatar-img--clippy { width: 46px; height: 46px; }
+    .ws-avatar-img[hidden] { display: none; }
+    .ws-live-dot {
+      position: absolute;
+      top: 2px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      background: var(--teal);
+      border: 1px solid var(--paper);
+    }
+
+    .ws-insp {
+      border-left: 1px solid var(--rule);
+      padding: 11px;
+      background: var(--paper);
+      font-size: 12px;
+    }
+    .ws-insp-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      margin: 8px 0 10px;
+    }
+    .ws-insp-tab {
+      border: 1px solid var(--rule);
+      background: var(--plate);
+      padding: 4px 6px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      text-align: center;
+    }
+    .ws-insp-tab--on { border-color: var(--swiss-red); color: var(--ink); font-weight: 600; }
+    .ws-kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--rule); gap: 6px; }
+    .ws-kv span:last-child { font-family: var(--mono); font-size: 11px; color: var(--ink); text-align: right; }
+
+    /* Grids & Cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-strong);
+      border-left: 1px solid var(--rule-strong);
+      background: var(--plate);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-strong);
+      border-left: 1px solid var(--rule-strong);
+      background: var(--plate);
+    }
+    .cell {
+      padding: 22px 24px;
+      border-right: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+    .cell h3 {
+      margin: 8px 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .cell p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+    .cell p:last-child { margin-bottom: 0; }
+    .cell ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
+    .cell li { margin-bottom: 5px; }
+    .cell li:last-child { margin-bottom: 0; }
+    .cell li code, .cell p code, td code, .narrator-copy code {
+      background: var(--stone);
+      border: 1px solid var(--rule);
+      padding: 1px 5px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    /* Tux & Clippy Showcase Strip */
+    .narrator-showcase {
+      margin-top: 24px;
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+    }
+    .narrator-copy {
+      padding: 24px 26px;
+      border-right: 1px solid var(--rule-strong);
+    }
+    .narrator-copy h3 {
+      margin: 8px 0 10px;
+      font-size: 18px;
+      letter-spacing: -0.015em;
+    }
+    .narrator-copy p {
+      margin: 0 0 12px;
+      color: var(--ink-2);
+      font-size: 14px;
+      max-width: 60ch;
+    }
+    .narrator-stage {
+      padding: 22px 24px;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .mascot-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .mascot-card {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .mascot-card:hover { border-color: var(--ink-2); }
+    .mascot-card[data-active="true"] {
+      border-color: var(--swiss-red);
+      background: var(--stone);
+    }
+    .mascot-art {
+      height: 96px;
+      width: auto;
+      max-width: 164px;
+      object-fit: contain;
+      display: block;
+    }
+    .mascot-art--clippy {
+      width: 84px;
+      height: 84px;
+      margin: 6px 0;
+    }
+
+    /* Real App Screenshots Gallery */
+    .shots-box {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      margin-bottom: 28px;
+    }
+    .shots-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--rule-strong);
+      background: var(--stone);
+    }
+    .shot-panel { padding: 0; }
+    .shot-panel[hidden] { display: none; }
+    .shot-frame {
+      display: block;
+      width: 100%;
+      background: #0B0C0D;
+      border-bottom: 1px solid var(--rule);
+      cursor: zoom-in;
+      position: relative;
+    }
+    .shot-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .shot-cap {
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      background: var(--plate);
+    }
+    dialog.lightbox {
+      max-width: min(96vw, 1680px);
+      max-height: 94vh;
+      padding: 0;
+      border: 1px solid var(--rule-strong);
+      background: #0B0C0D;
+      color: var(--ink);
+    }
+    dialog.lightbox::backdrop {
+      background: rgba(5, 6, 8, 0.86);
+    }
+    .lb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      background: #111214;
+      border-bottom: 1px solid #23252A;
+    }
+    .lb-img {
+      display: block;
+      max-width: 100%;
+      max-height: calc(94vh - 46px);
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+    }
+    .mascot-name {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .mascot-caption {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.35;
+    }
+    .sample-bubble {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      padding: 10px 13px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      overflow-x: auto;
+      margin-bottom: 24px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--rule-strong);
+      background: var(--stone);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+    tr:last-child td { border-bottom: 0; }
+    td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+
+    /* Continual Harness Diagram & Tabs */
+    .diagram-box {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+    .diagram-svg { width: 100%; min-width: 720px; height: auto; display: block; }
+    .tabs {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+    }
+    .tablist {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--rule-strong);
+      background: var(--stone);
+    }
+    .tab-btn {
+      padding: 13px 16px;
+      border-right: 1px solid var(--rule-strong);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tab-btn:last-child { border-right: 0; }
+    .tab-btn-title { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--plate);
+      box-shadow: inset 0 3px 0 var(--swiss-red);
+    }
+    .tab-btn[aria-selected="true"] .tab-btn-title { color: var(--ink); }
+    .tabpanel { padding: 24px; }
+    .tabpanel[hidden] { display: none; }
+    .tp-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 24px; align-items: start; }
+    .tp-panel {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      padding: 16px 18px;
+    }
+    .tp-panel h4 { margin: 0 0 10px; font-size: 12px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); }
+    .tp-panel ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
+    .tp-panel li { margin-bottom: 6px; }
+
+    /* Code Blocks */
+    .layout-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; align-items: start; }
+    .code-box {
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--stone);
+    }
+    .copy-btn {
+      padding: 4px 9px;
+      border: 1px solid var(--rule-strong);
+      background: var(--plate);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .copy-btn:hover { color: var(--ink); border-color: var(--ink-2); }
+    .copy-btn[data-copied="true"] { color: var(--teal); border-color: var(--teal-line); background: var(--teal-wash); }
+    pre.code-pre {
+      margin: 0;
+      padding: 15px 18px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+    .com { color: var(--ink-3); }
+
+    /* Footer */
+    footer { padding: 32px 0 44px; }
+    .foot-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .foot-left { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 13px; }
+    .foot-right { display: flex; gap: 16px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+
+    @media (max-width: 1080px) {
+      .hero-grid, .layout-grid, .tp-grid, .narrator-showcase { grid-template-columns: 1fr; }
+      .narrator-copy { border-right: 0; border-bottom: 1px solid var(--rule-strong); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sec-head { grid-template-columns: 1fr; gap: 6px; }
+      .tablist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .nav-links, .brand-sub { display: none; }
+      .ws-body { grid-template-columns: 1fr; }
+      .ws-side, .ws-insp { border-left: 0; border-right: 0; border-bottom: 1px solid var(--rule); }
+      .grid-3, .grid-2, .spec-strip, .tablist, .shots-tabs, .mascot-pair { grid-template-columns: 1fr; }
+      .spec-cell { border-right: 0; border-bottom: 1px solid var(--rule); }
+      .spec-cell:last-child { border-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="posture-line" id="posture-line" aria-hidden="true"></div>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Apogee home">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" fill="#0B0C0D"/>
+          <rect x="4" y="4" width="56" height="56" stroke="#F2F1EC" stroke-width="2.5"/>
+          <rect x="14" y="14" width="36" height="36" fill="#EE3B30"/>
+          <path d="M32 21V43M21 32H43" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square"/>
+        </svg>
+        <span>APOGEE</span>
+        <span class="brand-sub">Local ACP Client</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#workflow">Workflow</a>
+        <a href="#access">Permissions</a>
+        <a href="#harness">Continual Harness</a>
+        <a href="#integrations">Integrations</a>
+        <a href="#architecture">Codebase</a>
+        <a href="#quickstart">Quickstart</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn" id="theme-toggle" type="button" aria-label="Toggle color theme">Theme: Pitch</button>
+        <a class="btn btn--primary" href="#quickstart">Run Locally</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ================================================================ HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="hero-kicker">
+            <span class="badge badge--info"><span class="dot"></span> Agent Client Protocol (ACP)</span>
+            <span class="badge">Python 3.12 Stdlib</span>
+            <span class="badge">Plain ES Modules</span>
+          </div>
+
+          <h1>A local GUI for coding agents where permissions and mistakes stay visible.</h1>
+
+          <p class="hero-copy">
+            CLI coding agents read files, edit code, and run shell commands on your machine. <strong>Apogee</strong> wraps Google&apos;s Antigravity CLI (<code>agy acp</code>) — or any stdio ACP agent — in a local browser workspace that shows what the agent can reach, snapshots every turn for one-click rewind, and previews generated UI in a locked-down iframe.
+          </p>
+          <p class="hero-copy">
+            Under the hood, its <strong>Continual Harness</strong> scores each turn, turns recurring stalls or user complaints into versioned project rules, and automatically rolls those rules back if the problem still repeats.
+          </p>
+
+          <div class="hero-cta">
+            <a class="btn btn--primary" href="#quickstart">Quickstart &amp; CLI</a>
+            <a class="btn" href="#harness">How Continual Harness Works</a>
+            <a class="btn" href="#access">Permission Model</a>
+          </div>
+
+          <div class="spec-strip" aria-label="Key technical facts">
+            <div class="spec-cell">
+              <div class="micro">Stack</div>
+              <div class="spec-val">0 packages</div>
+              <div class="spec-note">Python stdlib + native browser JS</div>
+            </div>
+            <div class="spec-cell">
+              <div class="micro">Network</div>
+              <div class="spec-val">127.0.0.1</div>
+              <div class="spec-note">Loopback-only HTTP &amp; SSE</div>
+            </div>
+            <div class="spec-cell">
+              <div class="micro">Agent Pool</div>
+              <div class="spec-val">~250 MB</div>
+              <div class="spec-note">Shared per permission posture</div>
+            </div>
+            <div class="spec-cell">
+              <div class="micro">Test Suite</div>
+              <div class="spec-val">172 Py · 123 JS</div>
+              <div class="spec-note">+ 55-check mock ACP agent</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Workstation Mockup -->
+        <div class="workstation" aria-label="Interactive Apogee interface preview">
+          <div class="ws-posture-bar" aria-hidden="true"></div>
+          <div class="ws-toolbar">
+            <span class="micro">Interactive Preview</span>
+            <div class="ws-controls">
+              <div class="seg-switch" role="group" aria-label="Switch narrator mascot">
+                <button class="seg-btn mascot-toggle" type="button" data-mascot="tux" aria-pressed="true">Tux</button>
+                <button class="seg-btn mascot-toggle" type="button" data-mascot="clippy" aria-pressed="false">Clippy</button>
+              </div>
+              <div class="seg-switch" role="group" aria-label="Simulate permission posture">
+                <button class="seg-btn posture-btn" type="button" data-mode="safe" aria-pressed="true">Asks First</button>
+                <button class="seg-btn posture-btn" type="button" data-mode="caution" aria-pressed="false">Smart Auto</button>
+                <button class="seg-btn posture-btn" type="button" data-mode="danger" aria-pressed="false">Never Asks</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ws-body">
+            <aside class="ws-side" aria-label="Preview sessions">
+              <div class="micro">Sessions</div>
+              <div class="ws-sess ws-sess--active">
+                <div class="ws-sess-title">fix-host-validation</div>
+                <div class="ws-sess-meta">~/apogee · worktree</div>
+              </div>
+              <div class="ws-sess">
+                <div class="ws-sess-title">ui-table-preview</div>
+                <div class="ws-sess-meta">~/dashboard · H_4</div>
+              </div>
+              <div class="ws-sess">
+                <div class="ws-sess-title">schema-migration</div>
+                <div class="ws-sess-meta">~/workspace · Plan</div>
+              </div>
+            </aside>
+
+            <div class="ws-main">
+              <div class="ws-ctx">
+                <span class="badge">cwd: ~/apogee</span>
+                <span class="badge">mode: default</span>
+                <span class="badge badge--safe" id="ws-posture-badge"><span class="dot"></span> asks first</span>
+                <span class="badge">sandbox: off</span>
+              </div>
+
+              <div class="ws-feed">
+                <div class="ws-card">
+                  <div class="ws-card-head">
+                    <strong><code>edit_file</code> · apogee/server.py</strong>
+                    <span class="badge badge--safe">completed</span>
+                  </div>
+                  <div class="ws-diff">
+                    <span class="ws-diff-del">- host_only = host.split(":")[0]</span>
+                    <span class="ws-diff-add">+ host_only = urlsplit(f"//{raw}").hostname</span>
+                  </div>
+                </div>
+
+                <div class="ws-perm" id="ws-perm-box">
+                  <div class="ws-card-head" style="margin-bottom:4px;">
+                    <strong id="ws-perm-title">Permission Prompt · <code>run_command</code></strong>
+                    <span class="badge badge--safe" id="ws-perm-pill">Waiting</span>
+                  </div>
+                  <div id="ws-perm-desc" style="color:var(--ink-2);">
+                    <code>python3 -m unittest discover -s tests</code> is paused until you approve or deny.
+                  </div>
+                  <div class="ws-perm-keys" id="ws-perm-keys">
+                    <span class="kbd">1 Allow</span>
+                    <span class="kbd">2 Deny</span>
+                    <span class="kbd">Esc Stop turn</span>
+                  </div>
+                </div>
+
+                <!-- Bottom-Right Docked Tux / Clippy Narrator -->
+                <div class="ws-narrator-dock" aria-label="Live narrator widget">
+                  <div class="ws-bubble">
+                    <div class="ws-bubble-head">
+                      <span class="ws-bubble-phase" id="ws-bubble-phase">Needs you</span>
+                      <span class="mono" style="font-size:9.5px;color:var(--ink-3);" id="ws-bubble-who">Tux · fast-low</span>
+                    </div>
+                    <div id="ws-clippy-text" style="color:var(--ink-2);">
+                      Patched <code>Host</code> parsing in <code>server.py</code>; waiting on test approval.
+                    </div>
+                  </div>
+                  <button class="ws-avatar-btn" id="ws-avatar-cycle" type="button" title="Click to toggle Tux / Clippy avatar" aria-label="Toggle Tux and Clippy narrator avatar">
+                    <span class="ws-live-dot" aria-hidden="true"></span>
+                    <img class="ws-avatar-img" id="ws-img-tux" src="img/penguin_transparent.gif" alt="Animated Tux narrator" draggable="false">
+                    <img class="ws-avatar-img ws-avatar-img--clippy" id="ws-img-clippy" src="img/clippy_paperclip.png" alt="Clippy paperclip narrator" draggable="false" hidden>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <aside class="ws-insp" aria-label="Preview inspector">
+              <div class="micro">Inspector</div>
+              <div class="ws-insp-tabs" aria-hidden="true">
+                <span class="ws-insp-tab">Plan</span>
+                <span class="ws-insp-tab">Files</span>
+                <span class="ws-insp-tab ws-insp-tab--on">Access</span>
+                <span class="ws-insp-tab">Harness</span>
+              </div>
+              <div class="ws-kv"><span>Policy</span><span id="ws-insp-flags">ask first</span></div>
+              <div class="ws-kv"><span>PRM</span><span>tiered_hybrid</span></div>
+              <div class="ws-kv"><span>Snapshots</span><span>12 turns</span></div>
+              <div class="ws-kv"><span>Worktree</span><span>wt/host-fix</span></div>
+              <div class="ws-kv"><span>Narrator</span><span id="ws-insp-mascot">Tux</span></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== 01 WORKFLOW -->
+    <section id="workflow">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-num">01 / Daily Workflow</div>
+          <div>
+            <h2 class="sec-title">What a session looks like in practice.</h2>
+            <p class="sec-lead">
+              Closing the browser tab stops nothing: the local Python server owns the agent processes and writes every streamed event to an append-only log, so reloading or reopening a session days later draws the exact same state.
+            </p>
+          </div>
+        </div>
+
+        <!-- Actual Application Screenshots (captured in isolated synthetic sandbox) -->
+        <div class="tabs shots-box">
+          <div class="tablist shots-tabs" role="tablist" aria-label="Live application screenshots">
+            <button class="tab-btn" role="tab" id="tab-shot-1" aria-selected="true" aria-controls="panel-shot-1" type="button">
+              <span class="micro">Screen 01 · Session &amp; Harness</span>
+              <span class="tab-btn-title">Myers Diff, Prompt &amp; Tux Narrator</span>
+            </button>
+            <button class="tab-btn" role="tab" id="tab-shot-2" aria-selected="false" aria-controls="panel-shot-2" tabindex="-1" type="button">
+              <span class="micro">Screen 02 · Permissions &amp; Worktrees</span>
+              <span class="tab-btn-title">Access Folio &amp; Clippy Mode</span>
+            </button>
+            <button class="tab-btn" role="tab" id="tab-shot-3" aria-selected="false" aria-controls="panel-shot-3" tabindex="-1" type="button">
+              <span class="micro">Screen 03 · Cross-Project Rules</span>
+              <span class="tab-btn-title">Global Constitution Atlas</span>
+            </button>
+          </div>
+
+          <div class="shot-panel" role="tabpanel" id="panel-shot-1" aria-labelledby="tab-shot-1">
+            <button class="shot-frame" type="button" data-lightbox-src="img/shot-session-tux.png" data-lightbox-alt="Apogee live session with Myers diff, inline permission prompt, Tux narrator, and Continual Harness Constitutional Circuit">
+              <img src="img/shot-session-tux.png" alt="Apogee live session showing Myers diff, inline command permission prompt, Tux live narrator bubble, and Continual Harness inspector" loading="eager">
+            </button>
+            <div class="shot-cap">
+              <span><strong>Live turn in a Git worktree:</strong> intra-line word diff on <code>greeter.py</code>, inline <code>1 Allow</code> / <code>2 Deny</code> gate on <code>npm test</code>, bottom-right Tux narrator bubble, and the Continual Harness circuit in the Inspector.</span>
+              <span class="mono" style="font-size:11px;color:var(--ink-3);">Click image to enlarge (3360×1890)</span>
+            </div>
+          </div>
+
+          <div class="shot-panel" role="tabpanel" id="panel-shot-2" aria-labelledby="tab-shot-2" hidden>
+            <button class="shot-frame" type="button" data-lightbox-src="img/shot-access-clippy.png" data-lightbox-alt="Apogee Access Folio showing Git worktree isolation, approval modes, and Clippy paperclip narrator">
+              <img src="img/shot-access-clippy.png" alt="Apogee Access tab showing workspace folders, git worktree branch, approval modes, and Clippy paperclip narrator" loading="lazy">
+            </button>
+            <div class="shot-cap">
+              <span><strong>Access Folio &amp; Clippy avatar:</strong> active workspace &amp; isolated worktree branch (<code>apogee/greeting-fix</code>), explicit reminder that shell commands aren&apos;t folder-jailed without <code>--sandbox</code>, approval mode radio cards, and Clippy docked bottom-right.</span>
+              <span class="mono" style="font-size:11px;color:var(--ink-3);">Click image to enlarge (3360×1890)</span>
+            </div>
+          </div>
+
+          <div class="shot-panel" role="tabpanel" id="panel-shot-3" aria-labelledby="tab-shot-3" hidden>
+            <button class="shot-frame" type="button" data-lightbox-src="img/shot-constitution.png" data-lightbox-alt="Apogee Global Constitution Atlas showing Tier 1 invariants, Tier 2 domain overlays, and Tier 3 on-demand sub-agents, skills, and memory">
+              <img src="img/shot-constitution.png" alt="Apogee Global Constitution Atlas mapping always-injected invariants, conditional domain overlays, and on-demand skills and memory" loading="lazy">
+            </button>
+            <div class="shot-cap">
+              <span><strong>Global Constitution Atlas:</strong> separates Tier 1 always-injected protocol invariants from Tier 2 conditional domain overlays and Tier 3 pull-only sub-agents, skills, and memory (<code>0</code> base context tax until invoked).</span>
+              <span class="mono" style="font-size:11px;color:var(--ink-3);">Click image to enlarge (3360×1890)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <article class="cell">
+            <div class="micro">Live Transcript</div>
+            <h3>Diffs, Shell Exit Codes &amp; Steering</h3>
+            <p>
+              Replies, collapsible reasoning blocks, and tool calls stream over a single SSE connection. Send a second message mid-turn to steer the agent without discarding work in flight.
+            </p>
+            <ul>
+              <li>Keys <code>1</code>–<code>9</code> answer permission prompts; <code>Esc</code> stops the turn</li>
+              <li>Myers line diffs with intra-line word highlights on every edit</li>
+              <li>Shell output unwrapped with explicit non-zero exit badges</li>
+              <li>Structured multiple-choice forms for agent <code>ask_question</code> calls</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">Composer</div>
+            <h3>File Mentions, Commands &amp; Large Pastes</h3>
+            <p>
+              Type <code>@</code> to search workspace files (using <code>rg</code> when installed), <code>/</code> for agent slash commands, or paste screenshots straight from the clipboard.
+            </p>
+            <ul>
+              <li>Pastes over 10 lines or 800 chars collapse into editable <code>[pasted text]</code> chips</li>
+              <li>Auto-labels pasted JSON, unified diffs, stack traces, logs, and code</li>
+              <li><code>Ctrl+K</code> command palette jumps across sessions, tabs, and settings</li>
+              <li>Clicking <code>file://</code> links in replies copies the local disk path</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">Undo &amp; Branching</div>
+            <h3>Per-Turn Checkpoints &amp; Forking</h3>
+            <p>
+              Before each turn runs, <code>apogee/checkpoints.py</code> snapshots workspace files in both Git repos and plain folders so you can inspect diffs or roll back any bad turn.
+            </p>
+            <ul>
+              <li>Saves an automatic <code>pre-rewind</code> backup before restoring files</li>
+              <li>Restores exact file permissions and preserves untracked large binaries</li>
+              <li>Fork any historical checkpoint into a separate conversation</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">Parallel Work</div>
+            <h3>Isolated Git Worktrees</h3>
+            <p>
+              Run several sessions on the same repository at once without overwriting a shared checkout. <code>apogee/worktrees.py</code> attaches a dedicated branch and worktree folder per session or sub-agent.
+            </p>
+            <ul>
+              <li>Inspect worktree status and diffs directly from the UI</li>
+              <li>Teardown is confined to Apogee&apos;s managed worktrees directory</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">Live Previews</div>
+            <h3>Sandboxed Artifacts Pane</h3>
+            <p>
+              HTML, React/JSX/TSX, SVG, Mermaid diagrams, CSV tables, and Markdown deliverables render live beside the transcript and track version history (<code>v1 → v2</code>) across turns.
+            </p>
+            <ul>
+              <li>Inlines relative workspace CSS, JS modules, and images automatically</li>
+              <li>Excludes <code>.env</code>, private keys, and symlinks outside session folders</li>
+              <li>Runs inside an opaque <code>null</code>-origin iframe (<code>sandbox="allow-scripts"</code>)</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">Sign-In</div>
+            <h3>Browser OAuth Without a Terminal</h3>
+            <p>
+              <code>agy</code> handles Google credentials itself, but inside WSL or headless shells its <code>xdg-open</code> call normally goes nowhere. Apogee puts <code>shims/xdg-open</code> first on the agent&apos;s <code>PATH</code>.
+            </p>
+            <ul>
+              <li>Routes the OAuth URL back to Apogee&apos;s sign-in window automatically</li>
+              <li>Includes a PTY <code>agy acp --login</code> paste-a-code fallback</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Tux & Clippy Illustrated Companion Panel -->
+        <div class="narrator-showcase" aria-label="Tux and Clippy live narrator overview">
+          <div class="narrator-copy">
+            <div class="micro">Out-of-Band Status Companion</div>
+            <h3>Tux &amp; Clippy: Plain-English Live Narration</h3>
+            <p>
+              Long coding turns often chain together 20+ file reads, ripgrep searches, test runs, and sub-agent calls. Rather than forcing you to expand every tool card, a background fast model watches the event stream and summarizes what the agent is doing in a two-line speech bubble.
+            </p>
+            <p>
+              The widget stays locked to the bottom-right corner of the transcript across browser zoom and window resizes, disappears down to a quiet idle icon once the turn ends, and never injects tokens into your main agent conversation. Click either mascot on the right to preview it in the workstation above.
+            </p>
+          </div>
+
+          <div class="narrator-stage">
+            <div class="mascot-pair">
+              <button class="mascot-card" type="button" data-pick-mascot="tux" data-active="true">
+                <img class="mascot-art" src="img/penguin_transparent.gif" alt="Actual animated Tux GIF from Apogee" loading="lazy">
+                <span class="mascot-name">Tux (Animated GIF)</span>
+                <span class="mascot-caption">Default transparent animated penguin · resizable 80–480 px</span>
+              </button>
+
+              <button class="mascot-card" type="button" data-pick-mascot="clippy" data-active="false">
+                <img class="mascot-art mascot-art--clippy" src="img/clippy_paperclip.png" alt="Actual Clippy paperclip icon from Apogee" loading="lazy">
+                <span class="mascot-name">Clippy (Paperclip)</span>
+                <span class="mascot-caption">Classic paperclip mode · switchable in one click</span>
+              </button>
+            </div>
+
+            <div class="sample-bubble">
+              <div>
+                <span class="micro" style="color:var(--teal);">Tools · 6 steps</span> ·
+                <span style="color:var(--ink-2);">Compared <code>store.py</code> tail recovery against <code>test_hub.py</code>; running unit suite.</span>
+              </div>
+              <span class="mono" style="font-size:10px;color:var(--ink-3);white-space:nowrap;">0 ctx tokens</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================== 02 PERMISSIONS -->
+    <section id="access">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-num">02 / Permissions</div>
+          <div>
+            <h2 class="sec-title">Every authority boundary stays on screen.</h2>
+            <p class="sec-lead">
+              Apogee does not read files or execute commands for the agent. It advertises no filesystem or terminal capability over ACP, so the agent runs inside its own permission engine and OS sandbox and asks through <code>session/request_permission</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>What You See</th>
+                <th>What Controls It</th>
+                <th>Exact Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Top Color Line &amp; Strip</td>
+                <td>Live posture indicator</td>
+                <td><strong>Teal</strong> when the agent asks before edits and commands; <strong>Ochre</strong> in Accept Edits or Smart Auto; <strong>Red</strong> when <code>--dangerously-skip-permissions</code> is active.</td>
+              </tr>
+              <tr>
+                <td>Folders (<code>cwd</code> + extras)</td>
+                <td>Session folder + ACP <code>additionalDirectories</code></td>
+                <td>Reads inside session folders are allowed; reads or writes outside them prompt. Note: a shell command you approve is not confined to these folders unless <code>--sandbox</code> is on.</td>
+              </tr>
+              <tr>
+                <td>Mode</td>
+                <td>ACP <code>session/set_mode</code></td>
+                <td><code>default</code> asks on edits and commands; <code>accept-edits</code> allows edits inside session folders; <code>plan</code> writes markdown plans to the agent&apos;s notes folder.</td>
+              </tr>
+              <tr>
+                <td>Approval Policy</td>
+                <td>Ask First · Smart Auto · Never Ask</td>
+                <td><strong>Smart Auto</strong> auto-approves read-only inspections and safe test runs, but fails closed to a manual prompt on deletes, <code>sudo</code>, <code>.env</code>/SSH keys, outside paths, or write flags (<code>git diff --output</code>, <code>rg --pre</code>, <code>find -fprint</code>).</td>
+              </tr>
+              <tr>
+                <td>OS Sandbox</td>
+                <td><code>agy acp --sandbox</code></td>
+                <td>Blocks network access in shell commands and restricts shell writes to <code>/tmp</code>. Toggling moves the session to a matching process via <code>session/resume</code> and restores its model, mode, and thinking level.</td>
+              </tr>
+              <tr>
+                <td>Standing Rules &amp; Hooks</td>
+                <td><code>settings.json</code> + <code>hooks.json</code></td>
+                <td>Shows global <code>allow / ask / deny</code> rules read-only in the Access tab alongside optional pre-tool guard hooks (<code>secret-guard</code>, <code>destructive-guard</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-3">
+          <div class="cell">
+            <div class="micro">Localhost Hardening</div>
+            <h3>Loopback &amp; Rebinding Checks</h3>
+            <p>
+              Refuses non-loopback <code>--host</code> binds at startup, validates <code>Host</code> and <code>Origin</code> headers to block DNS rebinding and cross-site requests, and authenticates local hook/MCP callbacks with per-boot random Bearer tokens.
+            </p>
+          </div>
+          <div class="cell">
+            <div class="micro">Browser Surface</div>
+            <h3>Strict CSP &amp; Safe Markdown</h3>
+            <p>
+              Served under <code>Content-Security-Policy: default-src 'self'</code>. The custom streaming Markdown parser escapes raw HTML and neutralizes <code>javascript:</code> and <code>data:</code> link targets.
+            </p>
+          </div>
+          <div class="cell">
+            <div class="micro">Shared Process Pool</div>
+            <h3>~250 MB Per Flag Combination</h3>
+            <p>
+              Because <code>--sandbox</code> and <code>--dangerously-skip-permissions</code> are process flags, sessions sharing the same pair share one <code>agy acp</code> process rather than spawning duplicate 250 MB processes per tab.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== 03 CONTINUAL HARNESS -->
+    <section id="harness">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-num">03 / Continual Harness</div>
+          <div>
+            <h2 class="sec-title">Turning recurring agent mistakes into tested rules.</h2>
+            <p class="sec-lead">
+              Fixing an agent mistake in chat usually disappears in the next conversation. Apogee&apos;s Continual Harness watches tool trajectories, proposes a small rule, skill, sub-agent, or memory update when a turn stalls or draws a complaint, and verifies over subsequent turns that the issue actually stopped recurring.
+            </p>
+          </div>
+        </div>
+
+        <!-- Clean 6-Stage Pipeline Diagram -->
+        <div class="diagram-box" aria-label="Continual Harness feedback loop diagram">
+          <svg class="diagram-svg" viewBox="0 0 1120 186" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1. Run Turn -> 2. Score & Flag -> 3. Propose Fix -> 4. Canary Check -> 5. Outcome Memory -> 6. Promote to Global, with automatic rollback if flags recur">
+            <rect x="8" y="24" width="168" height="104" fill="var(--paper)" stroke="var(--rule-strong)" stroke-width="1.5"/>
+            <text x="22" y="48" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">1 / RUN TURN</text>
+            <text x="22" y="72" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Tool Steps &amp;</text>
+            <text x="22" y="92" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">User Feedback</text>
+            <text x="22" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="10">trace + complaints</text>
+
+            <rect x="200" y="24" width="168" height="104" fill="var(--paper)" stroke="var(--slate)" stroke-width="1.5"/>
+            <text x="214" y="48" fill="var(--slate)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">2 / SCORE (PRM)</text>
+            <text x="214" y="72" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Detect Loops</text>
+            <text x="214" y="92" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">&amp; Stalls</text>
+            <text x="214" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="10">0.0–1.0 + flags</text>
+
+            <rect x="392" y="24" width="176" height="104" fill="var(--paper)" stroke="var(--ochre)" stroke-width="1.5"/>
+            <text x="406" y="48" fill="var(--ochre)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">3 / REFINER</text>
+            <text x="406" y="72" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Draft Scoped</text>
+            <text x="406" y="92" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Update H_v+1</text>
+            <text x="406" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="10">prompt · skill · memory</text>
+
+            <rect x="592" y="24" width="170" height="104" fill="var(--paper)" stroke="var(--teal)" stroke-width="1.5"/>
+            <text x="606" y="48" fill="var(--teal)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">4 / CANARY WATCH</text>
+            <text x="606" y="72" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Verify Over</text>
+            <text x="606" y="92" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Next Turns</text>
+            <text x="606" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="10">did flags drop?</text>
+
+            <rect x="786" y="24" width="154" height="104" fill="var(--paper)" stroke="var(--rule-strong)" stroke-width="1.5"/>
+            <text x="800" y="48" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">5 / SIM LEDGER</text>
+            <text x="800" y="72" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Log What</text>
+            <text x="800" y="92" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Worked</text>
+            <text x="800" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="10">avoid failed retries</text>
+
+            <rect x="964" y="24" width="148" height="104" fill="var(--stone)" stroke="var(--swiss-red)" stroke-width="1.5"/>
+            <text x="978" y="48" fill="var(--swiss-red)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">6 / AIRLOCK</text>
+            <text x="978" y="72" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Promote to</text>
+            <text x="978" y="92" fill="var(--ink)" font-family="Inter, sans-serif" font-size="15" font-weight="700">Global G_v</text>
+            <text x="978" y="114" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="10">reused across repos</text>
+
+            <path d="M176 76H198" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M193 71L199 76L193 81" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M368 76H390" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M385 71L391 76L385 81" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M568 76H590" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M585 71L591 76L585 81" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M762 76H784" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M779 71L785 76L779 81" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M940 76H962" stroke="var(--ink-2)" stroke-width="1.5"/>
+            <path d="M957 71L963 76L957 81" stroke="var(--ink-2)" stroke-width="1.5"/>
+
+            <path d="M677 128V160H92V132" stroke="var(--swiss-red)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <path d="M87 137L92 130L97 137" stroke="var(--swiss-red)" stroke-width="1.5"/>
+            <text x="295" y="152" fill="var(--swiss-red)" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">
+              IF PREDICTED ISSUE RECURS DURING CANARY -> AUTOMATIC ROLLBACK TO PRIOR SNAPSHOT
+            </text>
+          </svg>
+        </div>
+
+        <!-- 4-Tab Breakdown -->
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="Continual Harness details">
+            <button class="tab-btn" role="tab" id="tab-const" aria-selected="true" aria-controls="panel-const" type="button">
+              <span class="micro">Part 01</span>
+              <span class="tab-btn-title">Project &amp; Global Rules (p, G, K, M)</span>
+            </button>
+            <button class="tab-btn" role="tab" id="tab-prm" aria-selected="false" aria-controls="panel-prm" tabindex="-1" type="button">
+              <span class="micro">Part 02</span>
+              <span class="tab-btn-title">Scoring &amp; Canary Rollback</span>
+            </button>
+            <button class="tab-btn" role="tab" id="tab-sim" aria-selected="false" aria-controls="panel-sim" tabindex="-1" type="button">
+              <span class="micro">Part 03</span>
+              <span class="tab-btn-title">Outcome Memory &amp; Airlock</span>
+            </button>
+            <button class="tab-btn" role="tab" id="tab-cmp" aria-selected="false" aria-controls="panel-cmp" tabindex="-1" type="button">
+              <span class="micro">Part 04</span>
+              <span class="tab-btn-title">Mid-Turn Complaints</span>
+            </button>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-const" aria-labelledby="tab-const">
+            <div class="tp-grid">
+              <div>
+                <p style="margin-top:0;color:var(--ink-2);">
+                  Each project maintains a versioned harness <code>H_v = (p, G, K, M)</code> layered on top of a shared <strong>Global Foundation</strong> (<code>G_v</code>). Domain-specific instructions live in <strong>Overlays</strong> (such as coding vs. research) so they are injected only on matching turns rather than bloating every prompt.
+                </p>
+                <div class="tp-panel">
+                  <h4>Four Building Blocks</h4>
+                  <ul>
+                    <li><strong>Instructions &amp; Overlays (<code>p</code>)</strong>: Core standing rules plus task-routed domain overlays.</li>
+                    <li><strong>Specialist Sub-Agents (<code>G</code>)</strong>: Depth-1 helpers invoked via <code>harness_delegate</code> with narrow tool access, optional worktree isolation, and structured <code>return_to_orchestrator</code> handoffs.</li>
+                    <li><strong>Declarative Skills (<code>K</code>)</strong>: Text playbooks and typed JSON-Schema tool macros run via <code>run_skill</code> — no <code>eval</code> or arbitrary generated code.</li>
+                    <li><strong>Scoped Memory (<code>M</code>)</strong>: Durable notes read and updated via <code>process_memory</code> across sessions.</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="code-box">
+                <div class="code-head">
+                  <span class="micro">On-Disk Harness State</span>
+                </div>
+                <pre class="code-pre">~/.local/state/apogee/harness/
+├── global/                 <span class="com"># Shared across all projects (G_v)</span>
+│   ├── prompt.md           <span class="com"># Core standing instructions</span>
+│   ├── overlays/           <span class="com"># Coding / research domain rules</span>
+│   ├── subagents/          <span class="com"># Reusable sub-agent specs (G)</span>
+│   ├── skills/             <span class="com"># Playbooks &amp; JSON-Schema macros (K)</span>
+│   ├── memory/             <span class="com"># Cross-project memory entries (M)</span>
+│   └── snapshots/G_000N/   <span class="com"># Versioned rollback snapshots</span>
+└── projects/&lt;key&gt;/
+    ├── current/            <span class="com"># Project-specific H_v overrides</span>
+    ├── snapshots/H_000N/   <span class="com"># Per-revision rollback history</span>
+    └── shards/             <span class="com"># Scored step traces &amp; telemetry</span></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-prm" aria-labelledby="tab-prm" hidden>
+            <div class="tp-grid">
+              <div>
+                <p style="margin-top:0;color:var(--ink-2);">
+                  A Process Reward Model (<code>prm.py</code>) checks every tool step for concrete failure patterns and scores sliding windows from <code>0.0</code> to <code>1.0</code>. When a severe stall occurs mid-turn, Apogee can interrupt the loop and steer the agent automatically.
+                </p>
+                <div class="tp-panel">
+                  <h4>Anomaly Detectors &amp; Safety Nets</h4>
+                  <ul>
+                    <li><strong>Deterministic Flags</strong>: Catches repeated identical tool calls, consecutive tool failure streaks, zero-progress stalls, schema errors, and test-gaming (such as skipping failing tests instead of fixing code).</li>
+                    <li><strong>Three Scoring Modes</strong>: <code>tiered_hybrid</code> (fast deterministic checks every step + LLM judge when anomalies fire), <code>llm_pairwise</code>, or zero-cost <code>deterministic_only</code>.</li>
+                    <li><strong>Canary Watch</strong>: Every new rule records which flags it expects to prevent; if those flags reappear in the canary window, Apogee reverts to the prior snapshot automatically.</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="code-box">
+                <div class="code-head">
+                  <span class="micro">Rubric &amp; Autonomy Modes</span>
+                </div>
+                <pre class="code-pre">{
+  "prm_mode": "tiered_hybrid",
+  "rubric_weights": {
+    "trajectory_progress": 0.40,
+    "action_correctness":  0.30,
+    "reasoning_quality":   0.20,
+    "format_compliance":   0.10
+  },
+  "autonomy": "auto | shadow | approve_prompt",
+  "rollback_granularity": "auto | snapshot | component"
+}</pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-sim" aria-labelledby="tab-sim" hidden>
+            <div class="tp-grid">
+              <div>
+                <p style="margin-top:0;color:var(--ink-2);">
+                  <strong>Self-Improvement Memory (SIM)</strong> keeps a ledger of past diagnoses, attempted harness edits, and whether each edit passed or failed its canary check — preventing the refiner from cycling back to rules that already failed.
+                </p>
+                <div class="tp-panel">
+                  <h4>Keeping Global Rules Clean</h4>
+                  <ul>
+                    <li><strong>Promotion Airlock</strong>: Project rules never leak into Global Foundation automatically. The Airlock blocks rules containing local file paths or ports and shows side-by-side diffs before promotion.</li>
+                    <li><strong>Constitution Hygiene</strong>: Audits Global Foundation for prompt bloat, dead tool names, or duplicate sub-agents, proposing one-click extractions into domain overlays.</li>
+                    <li><strong>Global Constitution Atlas</strong>: Full-window interactive map to search, inspect, and prune every active global rule, overlay, skill, sub-agent, and memory item.</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="code-box">
+                <div class="code-head">
+                  <span class="micro">Rule Lifecycle</span>
+                </div>
+                <pre class="code-pre">1. Loop, tool failure, or complaint triggers Refiner
+2. SIM recalls prior fixes &amp; filters known dead-ends
+3. Candidate update lands in project H_{v+1}
+4. Canary Watch monitors subsequent turns
+5. Regressions auto-revert; verified wins stay
+6. General wins can be promoted via Airlock -> G_{v+1}</pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-cmp" aria-labelledby="tab-cmp" hidden>
+            <div class="tp-grid">
+              <div>
+                <p style="margin-top:0;color:var(--ink-2);">
+                  If you notice an annoying habit while the agent is mid-task (for example, running the full test suite instead of a single file), you don&apos;t have to stop the turn to correct it for next time.
+                </p>
+                <div class="tp-panel">
+                  <h4>Queue Now, Refine After the Turn</h4>
+                  <ul>
+                    <li><strong>Mid-Turn Filing</strong>: Queue a note tagged for <code>project</code>, <code>global</code>, or <code>auto</code> scope while tools keep running.</li>
+                    <li><strong>Natural Retraction</strong>: If the agent self-corrects, saying <em>&ldquo;never mind&rdquo;</em> in chat or clicking retract drops the queued complaint.</li>
+                    <li><strong>Post-Turn Reviewer</strong>: Once the turn ends, a reviewer sub-agent pairs your complaint with the turn&apos;s tool trace and writes a targeted <code>H_v</code> or staged <code>G_v</code> update.</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="code-box">
+                <div class="code-head">
+                  <span class="micro">Example Queued Complaint</span>
+                </div>
+                <pre class="code-pre">note:        "Run targeted test file first, not full discover"
+scope_hint:  project
+turn_state:  queued while turn #8 is running
+on_turn_end: post-turn reviewer updates H_4 -> H_5
+verification: enters Canary Watch for next 3 windows</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================= 04 INTEGRATIONS -->
+    <section id="integrations">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-num">04 / Integrations</div>
+          <div>
+            <h2 class="sec-title">MCP servers, local skills, and opt-in browser checks.</h2>
+            <p class="sec-lead">
+              Reuse existing MCP configurations and local skill folders without copying API keys into session state.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <article class="cell">
+            <div class="micro">MCP Discovery</div>
+            <h3>External MCP Registry</h3>
+            <p>
+              <code>apogee/harness/mcp_registry.py</code> discovers global and workspace <code>.mcp.json</code> / <code>mcp_config.json</code> servers and lets you toggle them per session.
+            </p>
+            <ul>
+              <li>Expands <code>${VAR:-default}</code> environment variables at process launch</li>
+              <li>Redacts tokens and headers in UI responses</li>
+              <li>Exposes Apogee&apos;s own harness tools through a loopback-locked stdio MCP bridge</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">Skill Reuse</div>
+            <h3>Cross-Agent Skill Sync</h3>
+            <p>
+              <code>apogee/skills_sync.py</code> mirrors local skill bundles from <code>~/.claude/skills</code> and external Gemini config folders into Antigravity&apos;s skills directory.
+            </p>
+            <ul>
+              <li>Skips symlinks and secret filenames (<code>.env</code>, <code>*.pem</code>, <code>*.key</code>)</li>
+              <li>Tracks synced folders with a marker file so unsync never deletes hand-written skills</li>
+            </ul>
+          </article>
+
+          <article class="cell">
+            <div class="micro">UI Verification</div>
+            <h3>Opt-In Browser QA</h3>
+            <p>
+              <code>apogee/harness/browser_tools.py</code> detects local Playwright Chromium or <code>chrome-devtools-mcp</code> installs and attaches headless browser inspection when enabled for a session.
+            </p>
+            <ul>
+              <li>Off by default; injected only on sessions where you toggle it on</li>
+              <li>Restricts navigation to loopback <code>http(s)</code> URLs unless external hosts are allowed</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================== 05 CODEBASE -->
+    <section id="architecture">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-num">05 / Codebase</div>
+          <div>
+            <h2 class="sec-title">One Python server, plain browser modules, append-only logs.</h2>
+            <p class="sec-lead">
+              No Python packages to install and no frontend build step: edit a <code>.js</code> or <code>.css</code> file and reload the browser; edit a <code>.py</code> file and restart <code>./run.sh</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="layout-grid">
+          <div class="code-box">
+            <div class="code-head">
+              <span class="micro">Module Map</span>
+              <span class="mono" style="font-size:10px;color:var(--ink-3);">apogee/ + web/</span>
+            </div>
+            <pre class="code-pre">apogee/
+├── __main__.py              <span class="com"># CLI (`python3 -m apogee` &amp; `apogee harness ...`)</span>
+├── server.py                <span class="com"># Loopback HTTP server, JSON API, SSE stream</span>
+├── hub.py                   <span class="com"># ACP process pool, sessions, permissions, OAuth</span>
+├── acp.py                   <span class="com"># Bidirectional JSON-RPC over stdio client</span>
+├── store.py                 <span class="com"># fsync atomic writes &amp; JSONL torn-tail repair</span>
+├── checkpoints.py           <span class="com"># Per-turn workspace snapshots &amp; safe rewind</span>
+├── worktrees.py             <span class="com"># Per-session &amp; sub-agent git worktree manager</span>
+├── artifacts.py             <span class="com"># Companion asset bundler for sandboxed previews</span>
+├── fsapi.py                 <span class="com"># File/folder pickers, rg search, read-only rules</span>
+├── hooks_api.py             <span class="com"># hooks.json reader &amp; pre-tool guard presets</span>
+├── skills_sync.py           <span class="com"># Secret-filtered local skill mirroring</span>
+├── mcp_server.py            <span class="com"># Scoped stdio MCP bridge for harness tools</span>
+└── harness/                 <span class="com"># Continual Harness subsystem</span>
+    ├── coordinator.py       <span class="com"># Connects PRM, Refiner, Canary &amp; Hub events</span>
+    ├── state.py             <span class="com"># Global (G_v) &amp; project (H_v) store + snapshots</span>
+    ├── prm.py               <span class="com"># Trajectory scoring &amp; deterministic flags</span>
+    ├── refiner.py           <span class="com"># 4-pass rule/skill/sub-agent/memory refiner</span>
+    ├── reviewer.py          <span class="com"># Local admission &amp; Global Airlock gatekeeper</span>
+    ├── rollback.py          <span class="com"># Canary monitor &amp; automatic rollback</span>
+    ├── sim.py               <span class="com"># Self-Improvement Memory outcome ledger</span>
+    ├── constitution_hygiene.py <span class="com"># Bloat analyzer &amp; domain-overlay extractor</span>
+    ├── complaints.py        <span class="com"># Mid-turn complaint queue &amp; post-turn reviewer</span>
+    ├── auto_approve.py      <span class="com"># Fail-closed Smart Auto classifier</span>
+    └── clippy.py            <span class="com"># Background Tux / Clippy live narrator</span>
+web/
+├── css/                     <span class="com"># Zürich Unigrid 2.0 styles (Pitch &amp; Paper)</span>
+└── js/                      <span class="com"># UI views + dependency-free markdown/diff/highlight</span></pre>
+          </div>
+
+          <div class="grid-2" style="align-self:stretch;">
+            <div class="cell">
+              <div class="micro">Storage</div>
+              <h3>Atomic State &amp; Tail Recovery</h3>
+              <p>
+                JSON files write to a temp file, call <code>os.fsync()</code>, and rename atomically. Session <code>.jsonl</code> logs truncate incomplete trailing lines on startup if a crash occurred mid-write, and spill large file diffs into compressed blobs.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="micro">Browser Engine</div>
+              <h3>Custom Markdown, Diff &amp; Highlight</h3>
+              <p>
+                <code>web/js/lib/</code> implements a streaming Markdown renderer, a linear-time-bounded 18-language syntax highlighter, Myers line + word diffing, and an in-browser JSX/HTML artifact runner with zero npm dependencies.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="micro">Protocol Fidelity</div>
+              <h3>Tested Against Real <code>agy acp</code></h3>
+              <p>
+                <code>tests/fake_agent.py</code> reproduces <code>agy</code>&apos;s wire behavior — per-process mode/model state, repeated tool payloads, <code>update_steps</code> checklists, and <code>elicitation/create</code> forms — so the full stack tests offline in ~23 seconds.
+              </p>
+            </div>
+            <div class="cell">
+              <div class="micro">Harness Governance</div>
+              <h3>Full CLI &amp; UI Controls</h3>
+              <p>
+                Every automatic harness change is inspectable and reversible via the Inspector, the Global Constitution Atlas, or <code>python3 -m apogee harness</code> (<code>status</code>, <code>diff</code>, <code>rollback</code>, <code>promote</code>, <code>hygiene</code>, <code>evals</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== 06 QUICKSTART -->
+    <section id="quickstart" style="border-bottom:0;">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-num">06 / Quickstart</div>
+          <div>
+            <h2 class="sec-title">Run &amp; verify locally.</h2>
+            <p class="sec-lead">
+              Requires Python 3.12+ and <code>agy</code> (or another stdio ACP agent) on <code>PATH</code>. <code>rg</code> (ripgrep) speeds up <code>@</code> file search when installed.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="code-box" style="border-right:0;">
+            <div class="code-head">
+              <span class="micro">Start Server &amp; Harness CLI</span>
+              <button class="copy-btn" type="button" data-copy-target="cmd-launch">Copy</button>
+            </div>
+            <pre class="code-pre" id="cmd-launch"><span class="com"># Start Apogee on http://localhost:8108/</span>
+./run.sh
+
+<span class="com"># Custom port, agent command, or isolated state folder</span>
+python3 -m apogee --port 8108 --agent "agy acp" --state-dir ~/.local/state/apogee
+
+<span class="com"># Inspect or roll back Continual Harness state from the shell</span>
+python3 -m apogee harness status
+python3 -m apogee harness hygiene --global</pre>
+          </div>
+
+          <div class="code-box">
+            <div class="code-head">
+              <span class="micro">Test Suite &amp; Mock Agent Demo</span>
+              <button class="copy-btn" type="button" data-copy-target="cmd-tests">Copy</button>
+            </div>
+            <pre class="code-pre" id="cmd-tests"><span class="com"># Python backend, permissions, checkpoints, worktrees &amp; harness (172 tests)</span>
+python3 -m unittest discover -s tests
+
+<span class="com"># Frontend markdown, syntax highlighting, Myers diff &amp; UI contracts (123 tests)</span>
+node --test tests/js/*.test.mjs
+
+<span class="com"># Mock ACP agent protocol self-test (55 checks) + interactive demo on :8109</span>
+python3 tests/fake_agent_selftest.py
+tests/demo.sh</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top:1px solid var(--rule-strong); background:var(--plate);">
+    <div class="wrap foot-inner">
+      <div class="foot-left">
+        <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" fill="#0B0C0D"/>
+          <rect x="4" y="4" width="56" height="56" stroke="#F2F1EC" stroke-width="2.5"/>
+          <rect x="14" y="14" width="36" height="36" fill="#EE3B30"/>
+          <path d="M32 21V43M21 32H43" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="square"/>
+        </svg>
+        <span><strong>Apogee</strong> — Local GUI &amp; Continual Harness for ACP Agents</span>
+      </div>
+      <div class="foot-right">
+        <span>Python 3.12 Stdlib</span>
+        <span>·</span>
+        <span>Plain ES Modules</span>
+        <span>·</span>
+        <a href="#top" style="color:var(--ink-2);">Back to Top</a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Full-resolution screenshot preview">
+    <div class="lb-head">
+      <span class="micro" id="lb-caption">Screenshot Preview</span>
+      <button class="copy-btn" id="lb-close" type="button">Close (Esc)</button>
+    </div>
+    <img class="lb-img" id="lb-img" src="img/shot-session-tux.png" alt="">
+  </dialog>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const THEME_KEY = 'apogee-docs-theme';
+
+      function applyTheme(next) {
+        const theme = next === 'paper' ? 'paper' : 'pitch';
+        root.setAttribute('data-theme', theme);
+        themeBtn.textContent = theme === 'paper' ? 'Theme: Paper' : 'Theme: Pitch';
+        try { localStorage.setItem(THEME_KEY, theme); } catch {}
+      }
+
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === 'paper' || saved === 'pitch') applyTheme(saved);
+      } catch {}
+
+      themeBtn.addEventListener('click', () => {
+        applyTheme(root.getAttribute('data-theme') === 'paper' ? 'pitch' : 'paper');
+      });
+
+      // Mascot Switcher (Tux <-> Clippy) synced across Hero Workstation & Showcase Cards
+      let activeMascot = 'tux';
+      const imgTux = document.getElementById('ws-img-tux');
+      const imgClippy = document.getElementById('ws-img-clippy');
+      const whoEl = document.getElementById('ws-bubble-who');
+      const inspMascotEl = document.getElementById('ws-insp-mascot');
+      const toolbarMascotBtns = Array.from(document.querySelectorAll('.mascot-toggle'));
+      const showcaseCards = Array.from(document.querySelectorAll('[data-pick-mascot]'));
+
+      function setMascot(next) {
+        activeMascot = next === 'clippy' ? 'clippy' : 'tux';
+        const isClippy = activeMascot === 'clippy';
+        imgTux.hidden = isClippy;
+        imgClippy.hidden = !isClippy;
+        const label = isClippy ? 'Clippy' : 'Tux';
+        whoEl.textContent = `${label} · fast-low`;
+        inspMascotEl.textContent = label;
+        toolbarMascotBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mascot === activeMascot)));
+        showcaseCards.forEach(c => c.setAttribute('data-active', String(c.dataset.pickMascot === activeMascot)));
+      }
+
+      toolbarMascotBtns.forEach(btn => {
+        btn.addEventListener('click', () => setMascot(btn.dataset.mascot));
+      });
+      showcaseCards.forEach(card => {
+        card.addEventListener('click', () => {
+          setMascot(card.dataset.pickMascot);
+          document.querySelector('.workstation')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+      document.getElementById('ws-avatar-cycle')?.addEventListener('click', () => {
+        setMascot(activeMascot === 'tux' ? 'clippy' : 'tux');
+      });
+
+      // Interactive Posture Switcher
+      const postureData = {
+        safe: {
+          color: 'var(--teal)',
+          badgeClass: 'badge badge--safe',
+          badgeText: 'asks first',
+          flags: 'ask first',
+          permPillClass: 'badge badge--safe',
+          permPillText: 'Waiting',
+          permDesc: '<code>python3 -m unittest discover -s tests</code> is paused until you approve or deny.',
+          permKeys: '<span class="kbd">1 Allow</span><span class="kbd">2 Deny</span><span class="kbd">Esc Stop turn</span>',
+          phase: 'Needs you',
+          phaseColor: 'var(--teal)',
+          clippy: 'Patched <code>Host</code> parsing in <code>server.py</code>; waiting on test approval.'
+        },
+        caution: {
+          color: 'var(--ochre)',
+          badgeClass: 'badge badge--caution',
+          badgeText: 'smart auto',
+          flags: 'smart auto',
+          permPillClass: 'badge badge--caution',
+          permPillText: 'Auto-allowed',
+          permDesc: 'Read-only unit test run matched Smart Auto policy; writes to <code>.env</code> or outside folders still ask.',
+          permKeys: '<span class="badge badge--caution">Allowed: read-only test</span><span class="kbd">Esc Stop turn</span>',
+          phase: 'Tools',
+          phaseColor: 'var(--ochre)',
+          clippy: 'Running unit test suite after Smart Auto check; 0 failures so far.'
+        },
+        danger: {
+          color: 'var(--swiss-red)',
+          badgeClass: 'badge badge--danger',
+          badgeText: 'never asks',
+          flags: 'skip-permissions',
+          permPillClass: 'badge badge--danger',
+          permPillText: 'Unprompted',
+          permDesc: 'All edits and shell commands execute immediately without prompts; per-turn checkpoints still record.',
+          permKeys: '<span class="badge badge--danger">Skip-permissions active</span><span class="kbd">Esc Stop turn</span>',
+          phase: 'Writing',
+          phaseColor: 'var(--swiss-red)',
+          clippy: 'Tests passed in unprompted pool; summarizing Host header fix.'
+        }
+      };
+
+      const postureBtns = Array.from(document.querySelectorAll('.posture-btn'));
+      const pBadge = document.getElementById('ws-posture-badge');
+      const pFlags = document.getElementById('ws-insp-flags');
+      const pPill = document.getElementById('ws-perm-pill');
+      const pDesc = document.getElementById('ws-perm-desc');
+      const pKeys = document.getElementById('ws-perm-keys');
+      const pPhase = document.getElementById('ws-bubble-phase');
+      const pClippy = document.getElementById('ws-clippy-text');
+
+      function setPosture(mode) {
+        const spec = postureData[mode] || postureData.safe;
+        root.style.setProperty('--posture-color', spec.color);
+        postureBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        pBadge.className = spec.badgeClass;
+        pBadge.innerHTML = `<span class="dot"></span> ${spec.badgeText}`;
+        pFlags.textContent = spec.flags;
+        pPill.className = spec.permPillClass;
+        pPill.textContent = spec.permPillText;
+        pDesc.innerHTML = spec.permDesc;
+        pKeys.innerHTML = spec.permKeys;
+        pPhase.textContent = spec.phase;
+        pPhase.style.color = spec.phaseColor;
+        pClippy.innerHTML = spec.clippy;
+      }
+
+      postureBtns.forEach(btn => {
+        btn.addEventListener('click', () => setPosture(btn.dataset.mode));
+      });
+
+      // Accessible Tabs scoped independently per .tabs container (Screenshots + Continual Harness)
+      document.querySelectorAll('.tabs').forEach(container => {
+        const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(container.querySelectorAll('[role="tabpanel"]'));
+
+        function selectTab(tab) {
+          tabs.forEach(t => {
+            const on = t === tab;
+            t.setAttribute('aria-selected', String(on));
+            t.tabIndex = on ? 0 : -1;
+          });
+          panels.forEach(p => {
+            p.hidden = p.id !== tab.getAttribute('aria-controls');
+          });
+        }
+
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener('click', () => selectTab(tab));
+          tab.addEventListener('keydown', (e) => {
+            let next = null;
+            if (e.key === 'ArrowRight') next = tabs[(idx + 1) % tabs.length];
+            else if (e.key === 'ArrowLeft') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+            else if (e.key === 'Home') next = tabs[0];
+            else if (e.key === 'End') next = tabs[tabs.length - 1];
+            if (next) {
+              e.preventDefault();
+              selectTab(next);
+              next.focus();
+            }
+          });
+        });
+      });
+
+      // Full-resolution screenshot lightbox
+      const lb = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lb-img');
+      const lbCap = document.getElementById('lb-caption');
+      document.querySelectorAll('[data-lightbox-src]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!lb || typeof lb.showModal !== 'function') return;
+          lbImg.src = btn.dataset.lightboxSrc;
+          lbImg.alt = btn.dataset.lightboxAlt || '';
+          lbCap.textContent = btn.dataset.lightboxAlt || 'Screenshot Preview';
+          lb.showModal();
+        });
+      });
+      document.getElementById('lb-close')?.addEventListener('click', () => lb?.close());
+      lb?.addEventListener('click', (e) => {
+        if (e.target === lb) lb.close();
+      });
+
+      // Copy buttons
+      document.querySelectorAll('[data-copy-target]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const pre = document.getElementById(btn.dataset.copyTarget);
+          if (!pre) return;
+          const lines = pre.textContent.split('\n').filter(ln => !ln.trim().startsWith('#')).join('\n').trim();
+          try {
+            await navigator.clipboard.writeText(lines);
+            btn.dataset.copied = 'true';
+            btn.textContent = 'Copied';
+            clearTimeout(btn._copyTimer);
+            btn._copyTimer = setTimeout(() => {
+              btn.dataset.copied = 'false';
+              btn.textContent = 'Copy';
+            }, 1500);
+          } catch {}
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
